@@ -32,8 +32,8 @@ class ChartService:
         y_column: str | None = None,
     ) -> dict[str, Any]:
         chart_type = chart_type.lower()
-        if chart_type not in {"line", "bar", "histogram"}:
-            raise FileReadError("Поддерживаются только графики line, bar и histogram.")
+        if chart_type not in {"line", "bar", "histogram", "pie", "scatter"}:
+            raise FileReadError("Поддерживаются только графики line, bar, histogram, pie и scatter.")
 
         self.file_service.ensure_storage()
         if stored_file.kind == "table":
@@ -107,6 +107,64 @@ class ChartService:
             axis.set_ylabel(selected_y)
             axis.tick_params(axis="x", rotation=35)
             description = f"Линейная динамика «{selected_y}» по оси «{selected_x}»."
+        elif chart_type == "pie":
+            group_col = x_column or (dimension_columns or list(dataframe.columns))[0]
+            if numeric_columns:
+                value_col = y_column or numeric_columns[0]
+                grouped = (
+                    dataframe[[group_col, value_col]]
+                    .copy()
+                    .dropna(subset=[group_col, value_col])
+                    .groupby(group_col, dropna=True)[value_col]
+                    .sum()
+                    .sort_values(ascending=False)
+                    .head(8)
+                )
+                if grouped.empty:
+                    raise FileReadError("Недостаточно данных для pie графика.")
+                axis.pie(
+                    grouped.values,
+                    labels=grouped.index.astype(str),
+                    autopct="%1.1f%%",
+                    colors=["#d06b4e", "#6c8b6b", "#114b5f", "#e8a838", "#8d3f28", "#4a7c59", "#2d5a87", "#c9a227"],
+                    startangle=90,
+                )
+                axis.set_title(f"Pie chart: {value_col} by {group_col}")
+                description = f"Распределение «{value_col}» по категориям «{group_col}»."
+            else:
+                counts = dataframe[group_col].astype(str).value_counts().head(8)
+                axis.pie(
+                    counts.values,
+                    labels=counts.index,
+                    autopct="%1.1f%%",
+                    colors=["#d06b4e", "#6c8b6b", "#114b5f", "#e8a838", "#8d3f28", "#4a7c59", "#2d5a87", "#c9a227"],
+                    startangle=90,
+                )
+                axis.set_title(f"Pie chart: {group_col}")
+                description = f"Распределение по категориям «{group_col}»."
+        elif chart_type == "scatter":
+            if len(numeric_columns) < 2:
+                raise FileReadError("Для scatter нужно минимум 2 числовых столбца.")
+            scatter_x = x_column or numeric_columns[0]
+            scatter_y = y_column or (numeric_columns[1] if len(numeric_columns) > 1 else numeric_columns[0])
+            plot_frame = dataframe[[scatter_x, scatter_y]].copy()
+            plot_frame[scatter_x] = pd.to_numeric(plot_frame[scatter_x], errors="coerce")
+            plot_frame[scatter_y] = pd.to_numeric(plot_frame[scatter_y], errors="coerce")
+            plot_frame = plot_frame.dropna().head(200)
+            if plot_frame.empty:
+                raise FileReadError("Недостаточно данных для scatter графика.")
+            axis.scatter(
+                plot_frame[scatter_x],
+                plot_frame[scatter_y],
+                color="#114b5f",
+                alpha=0.7,
+                edgecolors="#8d3f28",
+                linewidths=0.5,
+            )
+            axis.set_xlabel(scatter_x)
+            axis.set_ylabel(scatter_y)
+            axis.set_title(f"Scatter plot: {scatter_x} vs {scatter_y}")
+            description = f"Зависимость «{scatter_y}» от «{scatter_x}»."
         else:
             if numeric_columns:
                 group_x = x_column or (dimension_columns or list(dataframe.columns))[0]

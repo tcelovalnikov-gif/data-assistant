@@ -344,7 +344,7 @@ class ChatService:
 
             return self._new_message(
                 "assistant",
-                "Для активного файла могу показать предпросмотр, собрать анализ, построить `histogram`, `bar` или `line`, сделать DOCX-отчёт и сохранить краткую markdown-сводку. Для выбора колонок напишите, например: `Построй line chart x: date y: revenue`.",
+                "Для активного файла могу показать предпросмотр, собрать анализ, построить графики (`histogram`, `bar`, `line`, `pie`, `scatter`), сделать DOCX-отчёт и сохранить краткую markdown-сводку. Для выбора колонок напишите, например: `Построй pie chart x: region y: revenue` или `Построй scatter x: revenue y: margin`.",
             )
 
         if not active_file:
@@ -563,8 +563,12 @@ class ChatService:
     def _detect_chart_type(self, normalized: str) -> str:
         if any(token in normalized for token in ("hist", "гист")):
             return "histogram"
-        if any(token in normalized for token in ("line", "лине")):
+        if any(token in normalized for token in ("line", "лине", "линейн")):
             return "line"
+        if any(token in normalized for token in ("pie", "круг", "пирог", "долев")):
+            return "pie"
+        if any(token in normalized for token in ("scatter", "точеч", "рассеян", "корреляц")):
+            return "scatter"
         return "bar"
 
     def _extract_chart_columns(self, text: str) -> tuple[str | None, str | None]:

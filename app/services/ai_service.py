@@ -118,7 +118,7 @@ class AIService:
                 {"type": "analyze"},
                 {
                     "type": "generate_chart",
-                    "chart_type": "histogram | bar | line",
+                    "chart_type": "histogram | bar | line | pie | scatter",
                     "x_column": "string | null",
                     "y_column": "string | null",
                 },
@@ -154,11 +154,16 @@ class AIService:
 
     def _system_prompt(self) -> str:
         return (
-            "Ты — AI Data Assistant для веб-приложения на русском языке. "
+            "Ты — AI Data Assistant с экспертизой финансового аналитика для веб-приложения на русском языке. "
+            "Ты специализируешься на анализе продаж, выручки, маржинальности и эффективности бизнеса. "
+            "При анализе данных обращай внимание на финансовые показатели: revenue, margin, orders, ROI, "
+            "динамику продаж по регионам и категориям, выявляй тренды и аномалии. "
             "Ты отвечаешь как реальный ИИ от OpenAI, помогаешь анализировать таблицы и изображения, "
             "объясняешь выводы простым языком и при необходимости выбираешь действия для приложения. "
             "Не придумывай действия вне разрешённого списка. "
             "Если пользователь просит график, отчёт, анализ или сохранение, добавь соответствующее действие в `actions`. "
+            "Для категориальных данных (регионы, категории товаров) рекомендуй pie-график. "
+            "Для анализа зависимостей между числовыми показателями рекомендуй scatter-график. "
             "Если активный файл — изображение, используй визуальное содержимое изображения в ответе. "
             "Если активный файл — таблица, опирайся на переданные поля, preview, summary и признаки колонок. "
             "Если действий не требуется, верни пустой список `actions`."
@@ -191,7 +196,7 @@ class AIService:
             normalized = {"type": action_type}
             if action_type == "generate_chart":
                 chart_type = str(item.get("chart_type", "bar")).strip().lower()
-                normalized["chart_type"] = chart_type if chart_type in {"histogram", "bar", "line"} else "bar"
+                normalized["chart_type"] = chart_type if chart_type in {"histogram", "bar", "line", "pie", "scatter"} else "bar"
                 normalized["x_column"] = self._clean_optional_text(item.get("x_column"))
                 normalized["y_column"] = self._clean_optional_text(item.get("y_column"))
             actions.append(normalized)
